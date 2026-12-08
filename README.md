@@ -4,7 +4,7 @@ A small retrieval-augmented question-answering system over public ABDM (Ayushman
 
 Built as a hands-on project to show end-to-end ownership of an AI feature: ingestion, retrieval, generation, and, most importantly, a way to measure whether it works.
 
-> Status: proof of concept. Web UI and cloud deployment: _TODO (link when live)_. Demo: _TODO_.
+> Status: proof of concept. Live demo: https://rag-healthcare-app-dch5dk7mv9geuuc5qbkahp.streamlit.app/
 
 ## What it does
 
@@ -43,6 +43,11 @@ Limits that protect the free-tier quota of a public demo, set in `app.py` and ov
 - 200 questions per day across all visitors (`APP_DAILY_CAP`), counted in memory and reset when the app restarts
 - 300 characters per question
 
+Error handling and saved answers:
+
+- **Specific errors.** The page tells the visitor what kind of failure happened (model service busy, database connection, database permissions, missing setting, unexpected) and offers a collapsed "Technical details" panel with the error type and message. Passwords and keys are redacted before anything is shown or logged.
+- **Saved answers.** A sidebar switch serves answers saved earlier for the four example questions, with no live model call. They are also shown automatically, with a note, when the live model service is busy and the question is one of the examples. Generate them while the model is healthy with `python make_cache.py`, read them, and commit `saved_answers/examples.json`.
+
 Deployment on Streamlit Community Cloud: point it at this repo with `app.py` as the entry file, and put the secrets in the app's secrets settings, not in the repo:
 
 ```toml
@@ -52,7 +57,7 @@ GEMINI_API_KEY = "..."
 
 For a public deployment, use the read-only database role described at the end of `schema.sql`, so a leaked connection string cannot change or delete data.
 
-Live demo: _TODO (link when live)_.
+Live demo: https://rag-healthcare-app-dch5dk7mv9geuuc5qbkahp.streamlit.app/ (runs on Streamlit Community Cloud's free tier; if the language-model service is busy, try again in a minute).
 
 ## Evaluation
 
@@ -108,6 +113,8 @@ python run_eval.py        # writes eval/results-<timestamp>.md and .json
 
 ```
 app.py             Streamlit web UI
+examples.py        the four example questions, shared by the app and make_cache.py
+make_cache.py      saves live answers to the examples (saved_answers/examples.json)
 ingest.py          clean, chunk, embed, load
 ask.py             retrieve and generate with citations, timing and retry logic
 run_eval.py        golden-set evaluation
@@ -124,7 +131,7 @@ logs/              per-call latency and cost log (git-ignored)
 
 ## Roadmap
 
-- Web UI and cloud deployment
+- Containerise and deploy on Azure or AWS (the demo currently runs on Streamlit Community Cloud)
 - Hybrid (keyword + vector) retrieval
 - Larger golden set with completeness checks
 - Agent step with tracing; model routing and per-request cost caps
