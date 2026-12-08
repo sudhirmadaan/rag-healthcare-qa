@@ -8,7 +8,7 @@ Built as a hands-on project to show end-to-end ownership of an AI feature: inges
 
 ## What it does
 
-- Answers questions from five public PDFs (see `data/README.md` for source URLs): ABDM Sandbox docs (PHR Framework, Requesting Consent), the FHIR Implementation Guide for ABDM v6.5.0 (Home, Profiles), and the NRCeS FHIR adoption guide.
+- Answers questions from five public documents found online and saved as PDFs (see `data/README.md` for details): ABDM Sandbox docs (PHR Framework, Requesting Consent), the FHIR Implementation Guide for ABDM v6.5.0 (Home, Profiles), and the NRCeS FHIR adoption guide.
 - Cites sources as `[n]`, mapped to document and page.
 - Replies "I can't find that in the documents." when retrieval doesn't support an answer.
 
@@ -31,7 +31,7 @@ question -> embed (query prefix) -> top-8 chunks by cosine distance
 | Generation | Gemini via OpenAI-compatible API, with fallback model | Provider swappable by config; fallback handles 429/503 |
 | Retrieval | top_k = 8 | See "What the evaluation found" |
 
-_![Architecture](docs/architecture.svg)._
+![Architecture](docs/architecture.svg)
 
 ## Evaluation
 
@@ -69,12 +69,14 @@ For each question the harness records:
 
 ## Setup
 
-_TODO: fill in against your actual repo._
+You need a Postgres database with the pgvector extension (this project uses Supabase) and a Google AI Studio API key.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env      # DATABASE_URL, GEMINI_API_KEY, optional GEMINI_MODEL / GEMINI_FALLBACK_MODEL
+cp .env.example .env      # then fill in DATABASE_URL and GEMINI_API_KEY
+# create the table once: run schema.sql in the Supabase SQL editor (or psql)
+python smoke_test.py      # checks the database connection and the Gemini key
 python ingest.py          # clean, chunk, embed, load into pgvector
 python ask.py "What is a Health Information Provider (HIP) in ABDM?"
 python run_eval.py        # writes eval/results-<timestamp>.md and .json
@@ -82,15 +84,17 @@ python run_eval.py        # writes eval/results-<timestamp>.md and .json
 
 ## Repo layout
 
-_TODO: confirm against actual tree._
-
 ```
 ingest.py          clean, chunk, embed, load
 ask.py             retrieve and generate with citations, timing and retry logic
 run_eval.py        golden-set evaluation
-eval/              questions.json, run reports, diagnostic scripts
-data/              source PDFs and data/README.md (URLs)
-docs/steps/        build notes, step by step
+smoke_test.py      checks the database connection and the Gemini key
+schema.sql         table and index definition for pgvector
+.env.example       environment variables to set (copy to .env)
+eval/              questions.json, baseline and run reports, diagnostic scripts
+data/              source PDFs and data/README.md (sources)
+docs/              architecture.svg and step-by-step build notes (step_1 to step_5)
+logs/              per-call latency and cost log (git-ignored)
 ```
 
 ## Roadmap

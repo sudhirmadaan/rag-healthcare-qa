@@ -79,23 +79,6 @@ def retrieve(conn, question: str, timings: dict | None = None):
         }
         for r in rows
     ]
-    q = get_embedder().encode(QUERY_PREFIX + question, normalize_embeddings=True)
-    q = np.array(q)
-    rows = conn.execute(
-        "select id, source, page, content, embedding <=> %s as distance "
-        "from documents order by embedding <=> %s limit %s",
-        (q, q, TOP_K),
-    ).fetchall()
-    return [
-        {
-            "id": r[0],
-            "source": r[1],
-            "page": r[2],
-            "content": r[3],
-            "distance": float(r[4]),
-        }
-        for r in rows
-    ]
 
 
 def build_messages(question: str, chunks: list[dict]):
