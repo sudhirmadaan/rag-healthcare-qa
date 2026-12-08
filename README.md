@@ -33,6 +33,27 @@ question -> embed (query prefix) -> top-8 chunks by cosine distance
 
 ![Architecture](docs/architecture.svg)
 
+## Web UI
+
+`streamlit run app.py` opens a single page: a question box with example questions, the answer with `[n]` citations, an expandable list of the source passages (marked cited or not cited), and a run-details panel with latency, tokens and estimated cost.
+
+Limits that protect the free-tier quota of a public demo, set in `app.py` and overridable with environment variables:
+
+- 10 questions per visitor session (`APP_SESSION_CAP`)
+- 200 questions per day across all visitors (`APP_DAILY_CAP`), counted in memory and reset when the app restarts
+- 300 characters per question
+
+Deployment on Streamlit Community Cloud: point it at this repo with `app.py` as the entry file, and put the secrets in the app's secrets settings, not in the repo:
+
+```toml
+DATABASE_URL = "postgresql://..."
+GEMINI_API_KEY = "..."
+```
+
+For a public deployment, use the read-only database role described at the end of `schema.sql`, so a leaked connection string cannot change or delete data.
+
+Live demo: _TODO (link when live)_.
+
 ## Evaluation
 
 Quality is measured with a golden set of 12 questions (`eval/questions.json`): 10 answerable, 2 deliberately unanswerable (one out-of-domain, one in-domain but not in the documents).
@@ -79,16 +100,20 @@ cp .env.example .env      # then fill in DATABASE_URL and GEMINI_API_KEY
 python smoke_test.py      # checks the database connection and the Gemini key
 python ingest.py          # clean, chunk, embed, load into pgvector
 python ask.py "What is a Health Information Provider (HIP) in ABDM?"
+streamlit run app.py   # web UI (see "Web UI" below)
 python run_eval.py        # writes eval/results-<timestamp>.md and .json
 ```
 
 ## Repo layout
 
 ```
+app.py             Streamlit web UI
 ingest.py          clean, chunk, embed, load
 ask.py             retrieve and generate with citations, timing and retry logic
 run_eval.py        golden-set evaluation
 smoke_test.py      checks the database connection and the Gemini key
+requirements.txt   runtime dependencies (used by the deployed app)
+requirements-dev.txt  full pinned development environment
 schema.sql         table and index definition for pgvector
 .env.example       environment variables to set (copy to .env)
 eval/              questions.json, baseline and run reports, diagnostic scripts
