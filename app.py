@@ -144,19 +144,33 @@ def render(result: dict):
         st.info(f"{result['_note']} Saved answer generated {result.get('ts', 'earlier')}.")
 
     answer = result["answer"].strip()
-    if answer.startswith(REFUSAL):
+    refused = answer.startswith(REFUSAL)
+    if refused:
         st.info(f"{answer} The documents loaded in this demo do not answer that question.")
+        # The search always returns the nearest passages, however far away, so show them
+        # as what they are: the closest matches, none of which were used.
+        with st.expander("Closest passages the search found (none were relevant)"):
+            st.caption(
+                "The search always returns the nearest passages, however far away. "
+                "None of these answered the question, so the answer did not use them. "
+                "Smaller distance means closer."
+            )
+            for i, chunk in enumerate(result["chunks"], start=1):
+                st.markdown(
+                    f"**[{i}] {chunk['source']}, p.{chunk['page']}** (distance {chunk['distance']:.3f})"
+                )
+                snippet = chunk["content"]
+                st.text(snippet[:400] + ("..." if len(snippet) > 400 else ""))
     else:
         st.markdown(answer)
-
-    cited = cited_numbers(answer)
-    st.subheader("Sources")
-    st.caption("The passages the answer was based on, closest first. Smaller distance means closer.")
-    for i, chunk in enumerate(result["chunks"], start=1):
-        tag = "cited" if i in cited else "retrieved, not cited"
-        label = f"[{i}] {chunk['source']}, p.{chunk['page']}  ({tag}, distance {chunk['distance']:.3f})"
-        with st.expander(label):
-            st.text(chunk["content"])
+        cited = cited_numbers(answer)
+        st.subheader("Sources")
+        st.caption("The passages the answer was based on, closest first. Smaller distance means closer.")
+        for i, chunk in enumerate(result["chunks"], start=1):
+            tag = "cited" if i in cited else "retrieved, not cited"
+            label = f"[{i}] {chunk['source']}, p.{chunk['page']}  ({tag}, distance {chunk['distance']:.3f})"
+            with st.expander(label):
+                st.text(chunk["content"])
 
     with st.expander("Run details"):
         st.write(f"Model: {result['model']} (attempts: {result['attempts']})")
